@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>FRAMEFLOW 手机安装诊断</title>
+  <style>
+    :root{color-scheme:light;font-family:system-ui,-apple-system,"Noto Sans SC",sans-serif}*{box-sizing:border-box}body{background:#f4f6fa;color:#151c2d;margin:0;padding:20px 14px 48px}.shell{max-width:620px;margin:auto}h1{font-size:23px;margin:6px 0}p{color:#64718b;line-height:1.65;font-size:14px}header{margin-bottom:18px}.tag{font-size:12px;color:#2459a1;font-weight:700}.card{border:1px solid #dde3ee;background:white;padding:16px;border-radius:16px;margin:12px 0;box-shadow:0 3px 12px #24304d08}.small{font-size:12px}.row{display:flex;gap:9px;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #eef1f6;padding:11px 0}.row:last-child{border:0}.name{font-weight:650;font-size:14px}.detail{color:#56667d;font-size:12px;line-height:1.5;word-break:break-all;margin-top:4px}.pill{font-size:12px;white-space:nowrap;padding:4px 9px;border-radius:99px;font-weight:750;background:#e8edf5;color:#42536c}.pass{background:#daf8e4;color:#0b6e39}.fail{background:#ffe3e0;color:#ae2824}.warn{background:#fff1cf;color:#8a5c0b}button{border:0;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:750;background:#131f34;color:white;cursor:pointer}button.secondary{background:#e6ebf4;color:#16233b}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}code{background:#f0f3f8;padding:2px 5px;border-radius:5px;word-break:break-all}a{color:#1c54b4}#guidance{font-size:14px;color:#283448;line-height:1.7}#guidance ul{margin:8px 0 0;padding-left:22px}#state{margin-top:14px;color:#61708a;font-size:12px}
+  </style>
+</head>
+<body>
+<main class="shell">
+<header><div class="tag">FRAMEFLOW · PWA 检测工具</div><h1>手机安装问题检测</h1><p>这个页面只检查当前网站的网页配置和手机浏览器条件，不会上传你的图片，也不会删除工作台数据。</p></header>
+<section class="card"><div class="small" id="current-url"></div><p>在 Chrome 中打开此页面，点击下面的检测按钮。测试完成后复制报告或截图发给 ChatGPT。</p><div class="buttons"><button id="run">开始检测</button><button class="secondary" id="copy">复制检测报告</button></div><div id="state">尚未检测</div></section>
+<section class="card"><strong>检测结果</strong><div id="results"><p>点击上面的「开始检测」。</p></div></section>
+<section class="card"><strong>处理建议</strong><div id="guidance">检测完成后显示建议。</div></section>
+<section class="card"><strong>直接打开配置文件</strong><p class="small">若某项检测失败，可打开下面对应文件查看是否出现 404。</p><p class="small"><a href="./manifest.webmanifest" target="_blank" rel="noopener">manifest.webmanifest</a>　·　<a href="./sw.js" target="_blank" rel="noopener">sw.js</a>　·　<a href="./icon-192.png" target="_blank" rel="noopener">192图标</a>　·　<a href="./icon-512.png" target="_blank" rel="noopener">512图标</a></p></section>
+<p class="small">特别注意：不要为了修复安装而先清除 Chrome 的“网站数据”，因为 FRAMEFLOW 的项目和图片可能保存在本机浏览器 IndexedDB 中，清除数据会丢失未备份的素材。</p>
+</main>
+<script>
+let checks=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const add=(name,kind,detail)=>{checks.push({name,kind,detail});draw()};
+function draw(){document.getElementById('results').innerHTML=checks.map(c=>`<div class="row"><div><div class="name">${esc(c.name)}</div><div class="detail">${esc(c.detail)}</div></div><span class="pill ${c.kind}">${c.kind==='pass'?'通过':c.kind==='fail'?'失败':'注意'}</span></div>`).join('')}
+const root = new URL('./',location.href);
+document.getElementById('current-url').textContent=`当前网址：${location.href}`;
+async function fetchTest(file){try{const url=new URL(file,root);let r=await fetch(url.href,{cache:'no-store'});return {ok:r.ok,status:r.status,contentType:r.headers.get('content-type')||'',res:r,url:url.href}}catch(e){return {ok:false,status:'网络异常',error:String(e),url:new URL(file,root).href}}}
+function imgTest(src,expected){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve({ok:im.naturalWidth===expected&&im.naturalHeight===expected,w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>resolve({ok:false,w:0,h:0});im.src=src+'?check='+Date.now()})}
+let installEvent=false;
+window.addEventListener('beforeinstallprompt',e=>{installEvent=true;}, {once:true});
+async function run(){checks=[];draw();document.getElementById('state').textContent='检测中…';
+ add('HTTPS安全连接',location.protocol==='https:'?'pass':'fail',location.protocol+'（GitHub Pages应为 https:）');
+ const ua=navigator.userAgent;const chrome=/Chrome\//.test(ua)&&!/EdgA\//.test(ua)&&!/OPR\//.test(ua)&&!/SamsungBrowser\//.test(ua);const webview=/; wv\)/.test(ua)||/\bwv\b/.test(ua)||/MicroMessenger/.test(ua);add('浏览器环境',webview?'warn':chrome?'pass':'warn',(webview?'可能是App内嵌浏览器；建议复制网址到Chrome。':chrome?'检测到Chromium/Chrome浏览器标识。':'未识别为标准安卓Chrome；请用Chrome打开。')+' UserAgent: '+ua.slice(0,120));
+ const standalone=matchMedia('(display-mode: standalone)').matches;add('已安装状态',standalone?'pass':'warn',standalone?'当前是独立App模式（可能已安装）。':'当前以普通浏览器标签打开；这不是安装错误。');
+ const h=await fetchTest('./index.html');add('首页 index.html',h.ok?'pass':'fail',h.status+' '+h.url);
+ const m=await fetchTest('./manifest.webmanifest');let manifest=null;try{if(m.ok)manifest=await m.res.json()}catch(e){ }add('应用清单 manifest',manifest?'pass':'fail',String(m.status)+' · '+m.contentType+(manifest?' · JSON有效':' · 无法读取JSON'));
+ if(manifest){const base=new URL('./manifest.webmanifest',root);const start=new URL(manifest.start_url||'',base);const scope=new URL(manifest.scope||'./',base);const id=new URL(manifest.id||manifest.start_url||'',base);const validstart=start.origin===location.origin && start.pathname.startsWith(scope.pathname);
+ add('启动路径 start_url / scope',validstart?'pass':'fail',`start=${start.href} | scope=${scope.href} | id=${id.href}`);
+ const fields=Boolean((manifest.name||manifest.short_name)&&manifest.icons&&manifest.icons.length&&['standalone','fullscreen','minimal-ui'].includes(manifest.display));add('Manifest必要字段',fields?'pass':'fail','name/short_name、icons 和 display='+manifest.display);
+ for(const size of [192,512]){const icon=(manifest.icons||[]).find(x=>String(x.sizes||'').split(/\s+/).includes(`${size}x${size}`));if(!icon){add(`${size}×${size}图标`,'fail','Manifest没有对应尺寸的图标');continue}let iconURL=new URL(icon.src,base);let t=await imgTest(iconURL.href,size);add(`${size}×${size}图标`,t.ok?'pass':'fail',iconURL.href+` · 实际像素${t.w}×${t.h}`)}
+ }else{add('启动路径和图标检测','fail','应用清单未成功读取，因此无法进一步解析图标路径。')}
+ const sw=await fetchTest('./sw.js');add('Service Worker文件',sw.ok?'pass':'fail',`${sw.status} · ${sw.contentType} · ${sw.url}`);
+ if('serviceWorker' in navigator&&sw.ok){try{let reg=await navigator.serviceWorker.register('./sw.js');let worker=reg.active||reg.waiting||reg.installing;add('Service Worker注册','pass',`作用域 ${reg.scope} · 当前状态 ${worker?.state||'待激活'}`)}catch(e){add('Service Worker注册','fail',String(e))}}else{add('Service Worker浏览器支持','warn','浏览器不支持，或者sw.js无法读取。')}
+ add('浏览器安装事件',installEvent?'pass':'warn',installEvent?'已触发 beforeinstallprompt。':'未触发。这不是单独的失败证据：可能是安装条件、浏览器策略或应用已安装等原因。');
+ const failures=checks.filter(x=>x.kind==='fail');const notices=checks.filter(x=>x.kind==='warn');let text='<ul>';
+ if(failures.length)text+='<li>有 '+failures.length+' 项失败。先修复标红项。可逐一打开失败项目的文件，检查是否为404、路径不对或格式错误。</li>';
+ else text+='<li>网页文件与Manifest的基础检查已通过。如仍无法安装，请在安卓Chrome右上角 ⋮ → 添加到主屏幕 → 安装应用（若提供）。</li>';
+ if(!chrome||webview)text+='<li>从微信/GitHub等App里复制网址，直接用 Chrome 打开，不要在App内嵌浏览器安装。</li>';
+ text+='<li>若菜单只有“创建快捷方式”，请先截图该菜单以及本检测报告，进一步排查PWA资格及设备策略。</li><li>不要清除站点存储，避免丢失本机素材。</li></ul>';
+ document.getElementById('guidance').innerHTML=text;
+ document.getElementById('state').textContent=`完成：${checks.length} 项检查，失败 ${failures.length} 项，注意 ${notices.length} 项。`;
+}
+document.getElementById('run').onclick=run;
+document.getElementById('copy').onclick=async()=>{let report=`FRAMEFLOW安装诊断\n网址：${location.href}\n时间：${new Date().toLocaleString()}\n`+checks.map(x=>`[${x.kind==='pass'?'通过':x.kind==='fail'?'失败':'注意'}] ${x.name}: ${x.detail}`).join('\n');try{await navigator.clipboard.writeText(report);document.getElementById('state').textContent='报告已复制，可以粘贴给ChatGPT。'}catch(e){let box=document.createElement('textarea');box.value=report;box.style='width:100%;height:170px';document.getElementById('guidance').appendChild(box);box.select();document.getElementById('state').textContent='无法自动复制，报告已经显示在页面底部，可手动复制。'}};
+</script>
+</body></html>
