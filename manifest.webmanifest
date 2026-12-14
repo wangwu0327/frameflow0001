@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "FRAMEFLOW · GPT × Grok视频工作台",
+  "short_name": "FRAMEFLOW",
+  "description": "GPT图片创作、人工审核、Grok系统分享、素材管理",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f8fb",
+  "theme_color": "#0e1726",
+  "icons": [
+    {"src":"./icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"./icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ],
+  "share_target": {
+    "action": "./share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{"name":"image","accept":["image/png","image/jpeg","image/webp"]}]
+    }
+  }
+}

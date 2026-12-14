@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1726" />
+  <meta name="description" content="GPT × Grok 手机视频创作工作台：会员优先、先审核再分享、离线素材管理" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>GPT × Grok · 视频工作台</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">▶</div>
+        <div><strong>FRAMEFLOW</strong><small>GPT × Grok 会员工作台</small></div>
+      </div>
+      <span class="private-badge"><span class="live-dot"></span>本机保存 · 无API</span>
+    </header>
+    <main class="content">
+      <section class="hero">
+        <p class="eyebrow">MOBILE VIDEO WORKSPACE</p>
+        <div class="hero-row"><div><h1>把想法变成视频</h1><p>GPT 创作 · 人工审片 · Grok 出片</p></div><span class="hero-chip">9:16 · 15s</span></div>
+      </section>
+      <nav class="tabs" aria-label="工作台页面">
+        <button class="tab active" data-tab="editor">创作工作台</button>
+        <button class="tab" data-tab="library">项目素材库 <span id="project-count">0</span></button>
+        <button class="tab" data-tab="settings">设置与说明</button>
+      </nav>
+      <section id="editor-view" class="panel-view">
+        <div class="project-row"><div class="section-title"><span class="step-num">01</span><h2>创作任务</h2></div><button id="new-project" class="btn tiny ghost">＋ 新建</button></div>
+        <div class="card field-card">
+          <label for="title">项目名称</label><input id="title" type="text" maxlength="80" placeholder="例：海边夕阳转身镜头" autocomplete="off" />
+          <label for="idea">画面、人物与镜头要求</label><textarea id="idea" rows="5" placeholder="描述主体、服装、姿态、场景、光线，以及希望视频中发生的动作…"></textarea>
+          <div class="preset-row"><span>创作预设</span><span class="pill">竖屏 9:16</span><span class="pill">约 15 秒</span><span class="pill">写实电影感</span></div>
+          <div class="button-grid"><button id="copy-gpt" class="btn primary">① 复制给 GPT 的任务</button><a class="btn secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">打开 ChatGPT ↗</a></div>
+          <p class="hint">ChatGPT会员内生成图片和英文Grok视频提示词。两者完成后，把图片和文本带回此页。</p>
+        </div>
+        <div class="section-title section-spaced"><span class="step-num">02</span><h2>图片与提示词审核</h2></div>
+        <div class="card">
+          <div class="field-caption"><strong>视频首帧图片</strong><small>上传或从 ChatGPT 分享到本工作台</small></div>
+          <div id="image-empty" class="upload-zone"><div class="upload-icon">▧</div><strong>点击添加GPT生成的图片</strong><span>PNG / JPG / WEBP，最多 12 MB</span><button id="pick-image" class="btn tiny secondary">选择本机图片</button></div>
+          <div id="image-present" class="image-present hidden"><img id="preview" alt="待审核的视频首帧" /><div class="photo-actions"><span id="photo-info"></span><button id="replace-image" class="btn tiny ghost">替换图片</button></div></div>
+          <input id="image-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          <div class="divider"></div>
+          <label for="prompt">Grok 图生视频提示词</label>
+          <textarea id="prompt" rows="7" placeholder="将 ChatGPT 生成的 Grok 视频提示词粘贴到这里。描述动态、运镜、表情、风、光线、音效，而不是重新画一张图片。"></textarea>
+          <div class="actions-right"><button id="extract-prompt" class="text-button">提取 GPT 输出标记中的提示词</button><button id="copy-video" class="text-button">复制提示词</button></div>
+          <label class="check-row"><input id="confirm" type="checkbox" /><span>我已确认首帧与提示词符合预期，同意提交到 Grok</span></label>
+          <div id="approve-status" class="status-bar">审核状态：待确认</div>
+          <button id="approve" class="btn dark wide">确认审核并锁定当前版本</button>
+        </div>
+        <div class="section-title section-spaced"><span class="step-num">03</span><h2>交接给 Grok</h2></div>
+        <div class="card send-card">
+          <div class="mode-label"><span class="mode-dot"></span><strong>基础模式：系统分享（不调用API）</strong></div>
+          <p class="hint">安卓会弹出系统分享面板。请选择 Grok（若出现），再检查是否同时收到图片和文字。系统分享成功不代表Grok已开始生成。</p>
+          <button id="share" class="btn primary wide" disabled>② 分享图片＋提示词（选择Grok）</button>
+          <div class="button-grid triple"><button id="download-image" class="btn secondary">保存图片</button><button id="copy-video-2" class="btn secondary">复制文字</button><a href="https://grok.com/imagine" class="btn secondary" target="_blank" rel="noopener noreferrer">打开 Grok ↗</a></div>
+          <div class="divider"></div>
+          <div class="mode-label"><span class="mode-dot amber"></span><strong>实验模式：Grok官方Webhook</strong></div>
+          <p class="hint">需要先配置Grok自动化与Cloudflare Worker。仅证明请求被接收，不能保证Imagine视频生成；请见设置。</p>
+          <button id="webhook-submit" class="btn outline wide" disabled>③ 官方Webhook投递（实验）</button>
+          <p id="send-result" class="message" aria-live="polite"></p>
+          <button id="mark-submitted" class="text-button mark-done">我已在Grok确认提交 → 记录状态</button>
+        </div>
+        <div class="section-title section-spaced"><span class="step-num">04</span><h2>成片归档</h2></div>
+        <div class="card">
+          <p class="hint">Grok生成后，下载视频，再导入这里。基础模式不会自动读取Grok的会员账户生成结果。</p>
+          <input id="video-input" type="file" accept="video/mp4,video/webm,video/quicktime" />
+          <video id="video-preview" class="video-preview hidden" controls playsinline></video>
+          <p id="project-state" class="state-summary"></p>
+        </div>
+      </section>
+      <section id="library-view" class="panel-view hidden">
+        <div class="project-row"><h2>我的项目</h2><button id="library-new" class="btn tiny primary">＋ 新项目</button></div>
+        <p class="hint">数据保存在当前设备浏览器的IndexedDB里。卸载应用、清除网站数据可能导致丢失；建议及时保存原图和成片。</p>
+        <div id="projects-list" class="projects-list"></div>
+      </section>
+      <section id="settings-view" class="panel-view hidden">
+        <div class="section-title"><span class="step-num">⚙</span><h2>工作台设置</h2></div>
+        <div class="card">
+          <h3>安装到手机主屏幕</h3><p class="hint">通过HTTPS网址在Android Chrome中打开，使用浏览器菜单的「安装应用」。安装后的PWA有机会出现在Android系统分享目标中；这取决于浏览器、设备和来源App。</p>
+          <button id="install-app" class="btn secondary wide">安装工作台（如浏览器支持）</button>
+        </div>
+        <div class="card"><h3>实验Webhook设置</h3>
+          <p class="hint">Worker负责保管Grok签名密钥；此处只填写你自己的Worker网址及访问令牌。令牌只保存在当前网页会话内，刷新后需重填。</p>
+          <label for="worker-url">Worker 地址</label><input id="worker-url" type="url" placeholder="https://你的-workbench.workers.dev" autocomplete="off" />
+          <label for="worker-token">Worker访问令牌</label><input id="worker-token" type="password" placeholder="至少24位随机密钥" autocomplete="off" />
+          <div class="actions-right"><button id="worker-test" class="btn tiny secondary">测试Worker可访问性</button></div>
+        </div>
+        <div class="card"><h3>能力边界</h3><ul class="limitations">
+          <li>不会用会员身份自动调用ChatGPT生图或获取其结果。</li>
+          <li>不会模拟点击Grok网页，也不会绕开验证码、限额或安全检查。</li>
+          <li>系统分享时，最终由你在Android分享面板选择接收App。</li>
+          <li>官方Webhook接收202只表示触发器已接收，不能证明视频已生成。</li>
+        </ul></div>
+      </section>
+    </main>
+    <footer><span>FRAMEFLOW · 会员优先版</span><span>图片与项目默认只保留在本机</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
