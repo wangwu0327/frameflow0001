@@ -1,7 +1,7 @@
 /* FRAMEFLOW V1.2 — Android share POST interceptor, GitHub Pages safe.
  * Keep DB_NAME, DB_VERSION and object-store schema compatible with V1.1.
  */
-const CACHE = 'frameflow-shell-v1-sharefix-2';
+const CACHE = 'frameflow-shell-v1-sharefix-3';
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest'];
 const DB_NAME = 'frameflow-db';
 const DB_VERSION = 1;
@@ -67,17 +67,35 @@ self.addEventListener('fetch', (event) => {
       }
       try {
         const data = await event.request.formData();
-        const file = data.get('image');
-        if (!(file instanceof Blob) || !file.size) throw new Error('没有收到图片文件；目标App可能分享了链接而非图片');
-        if (file.size > 12 * 1024 * 1024) throw new Error('图片超过12MB');
-        if (!['image/png','image/jpeg','image/webp'].includes(file.type)) throw new Error('不支持图片类型: ' + file.type);
-        await saveIncoming({
+        const imageTypes = ['image/png', 'image/jpeg', 'image/webp'];
+        const files = [];
+        const fields = [];
+        for (const [key, value] of data.entries()) {
+          if (value instanceof Blob) {
+            files.push({key, value});
+            fields.push({key, kind:'file', type:value.type || '(empty)', size:value.size});
+          } else {
+            fields.push({key, kind:'text', chars:String(value).length});
+          }
+        }
+        // Android apps are free to send attachment names other than our expected "image".
+        const imageItem = files.find(({value}) => imageTypes.includes(value.type) && value.size > 0)
+          || files.find(({value}) => value.size > 0 && /\.(png|jpe?g|webp)$/i.test(value.name || ''));
+        let image = imageItem?.value || null;
+        if (image && image.size > 12 * 1024 * 1024) image = null;
+        const rawText = String(data.get('text') || '');
+        const rawUrl = String(data.get('url') || '');
+        const rawTitle = String(data.get('title') || '');
+        // Some Android shares put a URL in text rather than the manifest's url field.
+        const maybeUrl = rawUrl || (rawText.trim().match(/^https?:\/\/\S+$/i)?.[0] || '');
+        const entry = {
           id: self.crypto.randomUUID(),
-          image: file,
-          text: String(data.get('text') || ''),
-          title: String(data.get('title') || ''),
-          receivedAt: Date.now()
-        });
+          image, text:rawText, title:rawTitle, url:maybeUrl,
+          receivedAt:Date.now(),
+          diagnostic: {fields, hasImage:Boolean(image),
+            note: image ? '已收到图片文件' : '未找到可识别的图片文件（可能是分享链接、附件类型或字段不兼容）'}
+        };
+        await saveIncoming(entry);
         return Response.redirect(new URL('./?received=1', self.registration.scope).href, 303);
       } catch (err) {
         return new Response('FRAMEFLOW接收失败：' + (err.message || String(err)), {
