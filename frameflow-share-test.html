@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FRAMEFLOW图片分享诊断</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:650px;margin:20px auto;padding:16px;background:#f6f8fc;color:#132034}button{background:#1465de;color:white;padding:14px;border:0;border-radius:10px;font-size:16px;width:100%;margin:8px 0}pre{white-space:pre-wrap;word-break:break-word;background:white;border:1px solid #dee5ef;border-radius:10px;padding:14px}a{color:#1465de}</style></head>
+<body><h2>FRAMEFLOW 分享405专项诊断</h2><p>请在与FRAMEFLOW相同的Chrome浏览器中打开此页面，然后点击测试。此测试不会读取你的ChatGPT图片，也不会修改已有项目。</p>
+<button id="test">检测Service Worker是否拦截图片分享POST</button><pre id="out">尚未检测</pre><p><a href="./">返回FRAMEFLOW工作台</a></p>
+<script>
+const out=document.getElementById('out');function say(s){out.textContent+=s+'\n';}
+document.getElementById('test').onclick=async()=>{out.textContent='';try{
+ say('URL：'+location.href);
+ if(!('serviceWorker' in navigator)){say('失败：浏览器不支持Service Worker');return;}
+ let reg=await navigator.serviceWorker.getRegistration('./');
+ say('注册：'+(reg?'存在':'不存在'));
+ if(!reg){reg=await navigator.serviceWorker.register('./sw.js');say('已尝试注册sw.js');}
+ say('安装状态：'+(reg.installing?.state||'无'));
+ say('等待状态：'+(reg.waiting?.state||'无'));
+ say('运行状态：'+(reg.active?.state||'无'));
+ if(!navigator.serviceWorker.controller){
+  say('注意：当前页面未被Service Worker控制；请退出再打开此诊断页面重新检测。');return;
+ }
+ say('控制脚本：'+navigator.serviceWorker.controller.scriptURL);
+ const get=await fetch('./share-status?test='+Date.now(),{cache:'no-store'});
+ say('GET接管检测：HTTP '+get.status+' '+(await get.text()).slice(0,400));
+ const form=new FormData();form.append('image',new Blob(['test'],{type:'image/png'}),'test.png');
+ const post=await fetch('./share-target?probe=1',{method:'POST',body:form,redirect:'manual'});
+ say('POST拦截检测：HTTP '+post.status+' '+(await post.text()).slice(0,400));
+ say(post.ok?'通过：POST已由Service Worker拦截，可以再测试ChatGPT→FRAMEFLOW。':'失败：POST未正常拦截，请复制报告。');
+ }catch(e){say('异常：'+e.name+' '+e.message);}}
+</script></body></html>
